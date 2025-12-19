@@ -1,0 +1,1 @@
+from .geolocation_model import Geolocation
