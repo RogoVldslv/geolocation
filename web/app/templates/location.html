@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Location Tracker</title>
+    <style>
+        #message {
+            padding: 15px;
+            margin: 20px;
+        }
+        .error {
+            background-color: #ffe6e6;
+            color: #cc0000;
+            border: 3px solid #cc0000;
+            display: block;
+            font-family: Arial, Helvetica, sans-serif;
+            font-size: 40px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <div id="message">Получаем геопозицию</div>
+    <script>
+
+        // Функция отправки данных
+        async function sendData(data) {
+            console.log("{{token}}");
+
+            try {
+                const response = await fetch('http://127.0.0.1:8000/api/post', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        "token" : "{{token}}",
+                        "data": data
+                    })
+                });
+
+                if (response.ok) {
+                    // Пытаемся закрыть вкладку
+                    window.close();
+
+                    // Запасной вариант, если браузер запретил закрытие
+                    document.body.innerHTML = "<h1>Успешно! Можете закрыть окно.</h1>";
+                } else {
+                    alert("Ошибка сервера: " + response.status);
+                }
+            } catch (error) {
+                console.error("Ошибка сети:", error);
+                alert("Не удалось связаться с сервером");
+            }
+        }
+
+
+        // Успешное получение геопозиции
+        function handleSuccess(position) {
+            const locationData = {
+                lat: position.coords.latitude,
+                lng: position.coords.longitude,
+                accuracy: position.coords.accuracy
+            };
+
+            sendData(locationData);
+        }
+
+        // Обработка ошибок
+        function handleError(error) {
+            const errorData = {
+                errorCode: error.code,
+                errorMessage: error.message,
+                timestamp: new Date().toISOString()
+            };
+
+            messageElement.textContent = `Ошибка: ${getErrorMessage(error.code)}`;
+            messageElement.classList.add('error');
+            sendData({"code": error.code}, 'error');
+        }
+
+        // Преобразование кодов ошибок в текст
+        function getErrorMessage(code) {
+            return {
+                1: 'Доступ запрещен',
+                2: 'Данные недоступны',
+                3: 'Таймаут запроса'
+            }[code] || 'Неизвестная ошибка';
+        }
+
+        // Запуск при загрузке страницы
+        if (navigator.geolocation) {
+            navigator.geolocation.getCurrentPosition(handleSuccess, handleError, {
+                enableHighAccuracy: true,
+                timeout: 5000,
+                maximumAge: 0
+            });
+        } else {
+            messageElement.textContent = 'Геолокация не поддерживается браузером';
+            messageElement.classList.add('error');
+        }
+    </script>
+</body>
+</html>
